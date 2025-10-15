@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Casio-Style Calculator</title>
+<style>
+/* Reset */
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Verdana', sans-serif; }
+
+/* Body */
+body {
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:#c0c0c0;
+}
+
+/* Calculator container */
+.calculator-container { perspective:1000px; }
+
+/* Calculator box */
+.calculator {
+  width:340px;
+  background:#2b2b2b;
+  border-radius:16px;
+  padding:20px;
+  box-shadow:0 10px 25px rgba(0,0,0,0.5), inset 0 -4px 10px rgba(255,255,255,0.1);
+}
+
+/* Display (LED/Segment style) */
+.display {
+  background:#1a1a1a;
+  color:#39ff14;
+  font-size:2rem;
+  text-align:right;
+  padding:18px 12px;
+  border-radius:8px;
+  margin-bottom:20px;
+  border:2px solid #444;
+  box-shadow: inset 0 -3px 5px rgba(0,0,0,0.7);
+  font-family:'Digital-7', monospace;
+}
+
+/* Buttons grid */
+.buttons {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+}
+
+/* Buttons - Casio style */
+.btn {
+  padding:18px;
+  font-size:1.2rem;
+  border-radius:10px;
+  border:none;
+  cursor:pointer;
+  transition: all 0.1s;
+  box-shadow:0 6px #111, inset 0 -2px 4px rgba(255,255,255,0.2);
+  position:relative;
+}
+
+/* Button press effect */
+.btn:active {
+  transform:translateY(4px);
+  box-shadow:0 2px #111, inset 0 -1px 2px rgba(255,255,255,0.2);
+}
+
+/* Number buttons */
+.btn.number { background:#e0e0e0; color:#000; }
+
+/* Function buttons (C, DEL) */
+.btn.function { background:#f39c12; color:#fff; }
+
+/* Operator buttons (+, -, *, /) */
+.btn.operator { background:#3498db; color:#fff; font-weight:bold; }
+
+/* Equal button */
+.btn.equal { background:#2ecc71; color:#fff; font-weight:bold; }
+
+/* Zero spans two columns */
+.zero { grid-column:span 2; }
+
+/* Engraved effect for text */
+.btn::after {
+  content: attr(data-label);
+  position:absolute;
+  top:2px; left:2px;
+  color:rgba(0,0,0,0.2);
+  font-size:1.1em;
+  pointer-events:none;
+}
+</style>
+</head>
+<body>
+
+<div class="calculator-container">
+  <div class="calculator">
+    <div class="display" id="display">0</div>
+    <div class="buttons">
+      <button class="btn function" data-action="clear" data-label="C">C</button>
+      <button class="btn function" data-action="delete" data-label="DEL">DEL</button>
+      <button class="btn operator" data-action="/" data-label="÷">÷</button>
+      <button class="btn operator" data-action="*" data-label="×">×</button>
+
+      <button class="btn number" data-number="7" data-label="7">7</button>
+      <button class="btn number" data-number="8" data-label="8">8</button>
+      <button class="btn number" data-number="9" data-label="9">9</button>
+      <button class="btn operator" data-action="-" data-label="-">-</button>
+
+      <button class="btn number" data-number="4" data-label="4">4</button>
+      <button class="btn number" data-number="5" data-label="5">5</button>
+      <button class="btn number" data-number="6" data-label="6">6</button>
+      <button class="btn operator" data-action="+" data-label="+">+</button>
+
+      <button class="btn number" data-number="1" data-label="1">1</button>
+      <button class="btn number" data-number="2" data-label="2">2</button>
+      <button class="btn number" data-number="3" data-label="3">3</button>
+      <button class="btn operator equal" data-action="=" data-label="=">=</button>
+
+      <button class="btn number zero" data-number="0" data-label="0">0</button>
+      <button class="btn number" data-number="." data-label=".">.</button>
+    </div>
+  </div>
+</div>
+
+<!-- Optional click sound -->
+<audio id="clickSound" src="click.mp3"></audio>
+
+<script>
+const display = document.getElementById('display');
+const buttons = document.querySelectorAll('.btn');
+const clickSound = document.getElementById('clickSound');
+
+let currentInput = '';
+let operator = '';
+let previousInput = '';
+
+buttons.forEach(button=>{
+  button.addEventListener('click',()=>{
+    playSound();
+    const number = button.dataset.number;
+    const action = button.dataset.action;
+
+    if(number!==undefined){
+      if(number==='.' && currentInput.includes('.')) return;
+      currentInput+=number;
+      updateDisplay(currentInput);
+    }
+
+    if(action!==undefined){
+      if(action==='clear'){
+        currentInput=''; previousInput=''; operator='';
+        updateDisplay('0');
+      } else if(action==='delete'){
+        currentInput=currentInput.slice(0,-1);
+        updateDisplay(currentInput||'0');
+      } else if(action==='='){
+        if(currentInput && previousInput) calculate();
+      } else {
+        if(currentInput==='' && previousInput){ operator=action; return; }
+        if(previousInput) calculate();
+        else previousInput=currentInput;
+        operator=action;
+        currentInput='';
+      }
+    }
+  });
+});
+
+function updateDisplay(value){ display.textContent=value; }
+
+function calculate(){
+  let result;
+  const prev=parseFloat(previousInput);
+  const current=parseFloat(currentInput);
+  switch(operator){
+    case '+': result=prev+current; break;
+    case '-': result=prev-current; break;
+    case '*': result=prev*current; break;
+    case '/': result=current!==0?prev/current:'Error'; break;
+    default: return;
+  }
+  currentInput=result.toString();
+  previousInput=''; operator='';
+  updateDisplay(currentInput);
+}
+
+function playSound(){
+  if(clickSound){
+    clickSound.currentTime=0;
+    clickSound.play();
+  }
+}
+</script>
+
+</body>
+</html>
